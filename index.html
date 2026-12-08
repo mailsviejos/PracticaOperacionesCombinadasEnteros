@@ -1,0 +1,547 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operaciones combinadas con números enteros</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #edf3fa;
+    color: #172f50;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.contenedor {
+    width: 100%;
+    height: 100vh;
+    padding: 12px 25px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-around;
+    text-align: center;
+    gap: 5px;
+}
+
+h1 {
+    font-size: clamp(25px, 3vw, 40px);
+    margin: 0;
+}
+
+h2 {
+    font-size: clamp(18px, 2vw, 25px);
+    margin: 5px;
+}
+
+.nivel {
+    font-size: clamp(17px, 1.8vw, 23px);
+    font-weight: bold;
+    color: #1769aa;
+}
+
+.operacion {
+    font-size: clamp(27px, 3.8vw, 50px);
+    font-weight: bold;
+    color: #173d68;
+    margin: 8px;
+    overflow-wrap: anywhere;
+}
+
+.respuesta {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: clamp(20px, 2.2vw, 29px);
+}
+
+input {
+    width: 150px;
+    padding: 10px;
+    font-size: clamp(23px, 2.5vw, 32px);
+    text-align: center;
+    border: 2px solid #8095ad;
+    border-radius: 10px;
+}
+
+button {
+    padding: 11px 22px;
+    font-size: clamp(17px, 1.8vw, 23px);
+    font-weight: bold;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    background: #1769aa;
+    color: white;
+}
+
+button:hover {
+    background: #0e4f86;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#mensaje {
+    min-height: 35px;
+    font-size: clamp(23px, 2.6vw, 35px);
+    font-weight: bold;
+    margin: 3px;
+}
+
+#resolucion {
+    display: none;
+    width: 100%;
+    max-width: 1150px;
+}
+
+.resultado-final {
+    font-size: clamp(24px, 3vw, 38px);
+    font-weight: bold;
+    color: #173d68;
+    margin: 5px;
+}
+
+.pasos {
+    width: 100%;
+    max-height: 28vh;
+    overflow-y: auto;
+    background: white;
+    border: 1px solid #c8d5e4;
+    border-radius: 10px;
+    padding: 8px 18px;
+    text-align: left;
+}
+
+.pasos ol {
+    margin: 0;
+    padding-left: 35px;
+}
+
+.pasos li {
+    font-size: clamp(16px, 1.7vw, 21px);
+    padding: 3px 0;
+    line-height: 1.3;
+}
+
+.botones-nivel {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.mismo {
+    background: #1769aa;
+}
+
+.mayor {
+    background: #26834a;
+}
+
+.mayor:hover {
+    background: #176536;
+}
+
+@media (max-height: 700px) {
+    .contenedor {
+        padding: 5px 15px;
+        gap: 2px;
+    }
+
+    .operacion {
+        margin: 3px;
+    }
+
+    .pasos {
+        max-height: 25vh;
+    }
+
+    .pasos li {
+        padding: 1px 0;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="contenedor">
+
+    <h1>OPERACIONES COMBINADAS CON NÚMEROS ENTEROS</h1>
+
+    <div>
+        <div class="nivel" id="nivel">NIVEL 1 · 2 OPERACIONES</div>
+        <h2>Resuelve la siguiente operación combinada:</h2>
+        <div class="operacion" id="operacion"></div>
+    </div>
+
+    <div class="respuesta" id="zonaRespuesta">
+        <label for="respuesta">Tu respuesta:</label>
+        <input type="number" step="1" id="respuesta" placeholder="¿?">
+        <button id="botonComprobar" onclick="comprobar()">
+            Comprobar
+        </button>
+    </div>
+
+    <div id="mensaje"></div>
+
+    <div id="resolucion">
+
+        <h2>Resolución paso a paso</h2>
+
+        <div class="resultado-final" id="resultadoFinal"></div>
+
+        <div class="pasos">
+            <ol id="listaPasos"></ol>
+        </div>
+
+        <div class="botones-nivel">
+
+            <button class="mismo" onclick="nuevaOperacion(false)">
+                Otra del mismo nivel
+            </button>
+
+            <button class="mayor" onclick="nuevaOperacion(true)">
+                Subir de nivel (+1 operación)
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+// Número de operaciones inicial
+let dificultad = 2;
+
+let ejercicioActual;
+let resultadoCorrecto;
+
+// Formatear números enteros con signo
+function formato(n) {
+    return n > 0 ? "(+" + n + ")" : "(" + n + ")";
+}
+
+// Generar un entero aleatorio
+function aleatorio(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+// Operaciones disponibles
+const operadores = ["+", "-", "*", "/"];
+
+// Precedencia de las operaciones
+function precedencia(op) {
+    return (op === "+" || op === "-") ? 1 : 2;
+}
+
+// Calcular una operación
+function calcular(a, b, op) {
+
+    switch (op) {
+        case "+":
+            return a + b;
+
+        case "-":
+            return a - b;
+
+        case "*":
+            return a * b;
+
+        case "/":
+            if (b === 0 || a % b !== 0) {
+                return null;
+            }
+            return a / b;
+    }
+
+    return null;
+}
+
+// Construir un árbol de operaciones con resultados enteros
+function generarArbol(numeroOperaciones) {
+
+    if (numeroOperaciones === 0) {
+        return {
+            tipo: "numero",
+            valor: aleatorio(-9, 9)
+        };
+    }
+
+    // Repartir las operaciones entre las dos ramas
+    const izquierdaOps = aleatorio(0, numeroOperaciones - 1);
+    const derechaOps = numeroOperaciones - 1 - izquierdaOps;
+
+    const izquierda = generarArbol(izquierdaOps);
+    const derecha = generarArbol(derechaOps);
+
+    const a = izquierda.valor;
+    const b = derecha.valor;
+
+    // Probar operadores en orden aleatorio
+    const opciones = [...operadores].sort(() => Math.random() - 0.5);
+
+    for (const op of opciones) {
+
+        const resultado = calcular(a, b, op);
+
+        if (
+            resultado !== null &&
+            Number.isSafeInteger(resultado) &&
+            Math.abs(resultado) <= 500
+        ) {
+            return {
+                tipo: "operacion",
+                op: op,
+                izquierda: izquierda,
+                derecha: derecha,
+                valor: resultado
+            };
+        }
+    }
+
+    return null;
+}
+
+// Mostrar la operación respetando la jerarquía
+function mostrarArbol(nodo, operadorPadre = null, lado = null) {
+
+    if (nodo.tipo === "numero") {
+        return formato(nodo.valor);
+    }
+
+    const op = nodo.op;
+
+    let izquierda = mostrarArbol(nodo.izquierda, op, "izquierda");
+    let derecha = mostrarArbol(nodo.derecha, op, "derecha");
+
+    const precActual = precedencia(op);
+
+    // Paréntesis cuando son necesarios para conservar
+    // el orden correcto de las operaciones
+    if (nodo.izquierda.tipo === "operacion") {
+        const precHijo = precedencia(nodo.izquierda.op);
+
+        if (precHijo < precActual) {
+            izquierda = "(" + izquierda + ")";
+        }
+    }
+
+    if (nodo.derecha.tipo === "operacion") {
+        const opHijo = nodo.derecha.op;
+        const precHijo = precedencia(opHijo);
+
+        let necesitaParentesis = precHijo < precActual;
+
+        if (precHijo === precActual) {
+
+            if (op === "-" && (opHijo === "+" || opHijo === "-")) {
+                necesitaParentesis = true;
+            }
+
+            if (op === "+" && opHijo === "-") {
+                necesitaParentesis = true;
+            }
+
+            if (op === "*" && opHijo === "/") {
+                necesitaParentesis = true;
+            }
+
+            if (op === "/" && (opHijo === "*" || opHijo === "/")) {
+                necesitaParentesis = true;
+            }
+        }
+
+        if (necesitaParentesis) {
+            derecha = "(" + derecha + ")";
+        }
+    }
+
+    const simbolo = op === "*" ? " · " : op === "/" ? " : " : " " + op + " ";
+
+    return izquierda + simbolo + derecha;
+}
+
+// Obtener la secuencia de pasos de resolución
+function obtenerPasos(nodo, pasos) {
+
+    if (nodo.tipo === "numero") {
+        return nodo.valor;
+    }
+
+    const a = obtenerPasos(nodo.izquierda, pasos);
+    const b = obtenerPasos(nodo.derecha, pasos);
+
+    const resultado = calcular(a, b, nodo.op);
+
+    pasos.push({
+        a: a,
+        b: b,
+        op: nodo.op,
+        resultado: resultado
+    });
+
+    return resultado;
+}
+
+// Generar una operación nueva
+function nuevaOperacion(subirNivel) {
+
+    if (subirNivel) {
+        dificultad++;
+    }
+
+    // Evitar ejercicios excesivamente grandes
+    if (dificultad > 8) {
+        dificultad = 8;
+    }
+
+    let arbol = null;
+
+    // Reintentar hasta obtener una operación válida
+    for (let i = 0; i < 200; i++) {
+
+        arbol = generarArbol(dificultad);
+
+        if (arbol !== null) {
+            break;
+        }
+    }
+
+    // Respaldo por si no se encuentra una combinación válida
+    if (arbol === null) {
+        arbol = {
+            tipo: "operacion",
+            op: "+",
+            izquierda: {tipo: "numero", valor: 2},
+            derecha: {tipo: "numero", valor: 3},
+            valor: 5
+        };
+    }
+
+    ejercicioActual = arbol;
+    resultadoCorrecto = arbol.valor;
+
+    document.getElementById("nivel").textContent =
+        "NIVEL " + (dificultad - 1) +
+        " · " + dificultad + " OPERACIONES";
+
+    document.getElementById("operacion").textContent =
+        mostrarArbol(ejercicioActual);
+
+    document.getElementById("respuesta").value = "";
+    document.getElementById("respuesta").disabled = false;
+
+    document.getElementById("mensaje").textContent = "";
+
+    document.getElementById("resolucion").style.display = "none";
+
+    document.getElementById("botonComprobar").disabled = false;
+}
+
+// Mostrar la resolución paso a paso
+function mostrarResolucion() {
+
+    const pasos = [];
+
+    obtenerPasos(ejercicioActual, pasos);
+
+    const lista = document.getElementById("listaPasos");
+    lista.innerHTML = "";
+
+    pasos.forEach((paso, indice) => {
+
+        let simbolo = paso.op === "*" ? " · " :
+                      paso.op === "/" ? " : " :
+                      " " + paso.op + " ";
+
+        const li = document.createElement("li");
+
+        li.textContent =
+            formato(paso.a) + simbolo +
+            formato(paso.b) + " = " +
+            formato(paso.resultado);
+
+        lista.appendChild(li);
+    });
+
+    document.getElementById("resultadoFinal").textContent =
+        "Resultado final: " + resultadoCorrecto;
+
+    document.getElementById("resolucion").style.display = "block";
+}
+
+// Comprobar la respuesta
+function comprobar() {
+
+    const campo = document.getElementById("respuesta");
+    const valor = campo.value.trim();
+
+    if (valor === "" || !Number.isSafeInteger(Number(valor))) {
+
+        document.getElementById("mensaje").textContent =
+            "Introduce un número entero.";
+
+        document.getElementById("mensaje").style.color =
+            "#b36b00";
+
+        return;
+    }
+
+    const respuesta = Number(valor);
+    const mensaje = document.getElementById("mensaje");
+
+    if (respuesta === resultadoCorrecto) {
+
+        mensaje.textContent = "¡Correcto!";
+        mensaje.style.color = "#26834a";
+
+    } else {
+
+        mensaje.textContent =
+            "¡Incorrecto! La solución correcta es " +
+            resultadoCorrecto + ".";
+
+        mensaje.style.color = "#c62828";
+    }
+
+    mostrarResolucion();
+
+    campo.disabled = true;
+
+    document.getElementById("botonComprobar").disabled = true;
+}
+
+// Permitir comprobar pulsando Enter
+document.getElementById("respuesta").addEventListener(
+    "keydown",
+    function(event) {
+        if (event.key === "Enter") {
+            comprobar();
+        }
+    }
+);
+
+// Comenzar con dos operaciones
+nuevaOperacion(false);
+
+</script>
+
+</body>
+</html>
